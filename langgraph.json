@@ -1,7 +1,8 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "workforce_agent": "workforce_management.graph:graph"
+    "workforce_agent": "workforce_management.graph:graph",
+    "workforce_agent_v2": "workforce_management_v2.graph:graph"
   },
   "env": ".env"
 }

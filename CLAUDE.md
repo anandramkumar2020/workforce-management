@@ -111,3 +111,163 @@ Messages accumulate in `MessagesState`. Each node appends to `state["messages"]`
 - Model is set to `gpt-4o-mini` in `config.py:10`
 - MCP server paths are hardcoded in `config.py:13-34` - update these if MCP servers are relocated
 - Optional LangSmith tracing can be configured via environment variables (see `.env.example`)
+
+## V2 Architecture (Class-Based for C++/Java Developers)
+
+The `workforce_management_v2` module provides a refactored, class-based architecture designed for developers familiar with C++/Java. This version clarifies the distinction between "agent" (the intelligent system) and "graph nodes" (workflow steps).
+
+### Available Graphs in LangGraph Studio
+
+- **workforce_agent** (V1): Original functional implementation
+- **workforce_agent_v2** (V2): Class-based OOP implementation
+
+### V2 Core Classes
+
+#### 1. WorkforceAgent (agent.py)
+**This is the ACTUAL AGENT** - not a graph node!
+
+An agent consists of three components:
+- **Brain**: The LLM (ChatOpenAI) that provides reasoning
+- **Capabilities**: The tools/functions it can use
+- **Instructions**: The system prompt that guides behavior
+
+```python
+class WorkforceAgent:
+    def __init__(brain: ChatOpenAI, capabilities: List[Tool], instructions: str)
+    async def process(state: MessagesState) -> Dict[str, Any]
+```
+
+#### 2. WorkflowGraph (graph_builder.py)
+Builds the LangGraph workflow with clear naming:
+- **reasoning_node**: Invokes the WorkforceAgent (renamed from "agent" to avoid confusion)
+- **tools**: Executes tool calls
+
+```python
+class WorkflowGraph:
+    def __init__(agent: WorkforceAgent, tools: List[Tool])
+    def build_graph() -> CompiledGraph
+```
+
+#### 3. AgentConfiguration (config.py)
+Encapsulates all configuration:
+- OpenAI API settings
+- MCP server configurations
+- System prompts
+
+#### 4. MCPToolsManager (tools_manager.py)
+Manages tool initialization and caching:
+```python
+class MCPToolsManager:
+    async def initialize_tools() -> List[Tool]
+    def get_tools() -> List[Tool]
+```
+
+### V2 File Structure
+
+```
+src/workforce_management_v2/
+├── __init__.py         # Package exports
+├── config.py           # AgentConfiguration class
+├── tools_manager.py    # MCPToolsManager class
+├── agent.py            # WorkforceAgent class (THE AGENT)
+├── graph_builder.py    # WorkflowGraph class
+└── graph.py            # Main entry point (creates instances)
+```
+
+### Key Differences from V1
+
+| Aspect | V1 (Functional) | V2 (OOP) |
+|--------|----------------|----------|
+| Node name | "agent" | "reasoning_node" |
+| Agent definition | Implicit (spread across files) | Explicit (WorkforceAgent class) |
+| Configuration | Module-level variables | AgentConfiguration class |
+| Tools management | Functions | MCPToolsManager class |
+| Graph building | Module-level code | WorkflowGraph class |
+| Style | Functional Python | Class-based OOP |
+
+### Understanding the V2 Naming
+
+**Why "reasoning_node" instead of "agent"?**
+
+In V1, the node was called "agent", which confused people. They thought the node WAS the agent. But the agent is actually the combination of:
+- Brain (LLM)
+- Capabilities (tools)
+- Instructions (system prompt)
+
+In V2:
+- **WorkforceAgent class** = The actual intelligent agent
+- **reasoning_node** = A workflow step that invokes the agent
+- This makes it clear that "agent" is not just a node, it's the entire intelligent system
+
+### Running V2
+
+**LangGraph Studio:**
+```bash
+# Run LangGraph Studio with --allow-blocking flag (required for MCP tools initialization)
+langgraph dev --allow-blocking
+
+# Or specify the graph directly
+langgraph dev --allow-blocking --graph workforce_agent_v2
+```
+
+**Gradio Interface (Enhanced with Live Tracking):**
+```bash
+# Run V2 Gradio interface on port 7861
+uv run python -m workforce_management_v2.gradio_app
+```
+
+**Note**: The `--allow-blocking` flag is required because MCP tools initialization uses `asyncio.run()` for compatibility. Both V1 and V2 require this flag.
+
+Both V1 and V2 provide identical functionality - V2 just uses a clearer, more object-oriented structure.
+
+### V2 Gradio Interface Features
+
+The V2 Gradio interface provides enhanced visualization for teaching and demos:
+
+**Core Features:**
+1. **Two-Column Layout:**
+   - Left: Query input panel with examples
+   - Right: Live execution status + results
+
+2. **Real-Time Execution Tracking:**
+   - Shows current node being executed (reasoning_node vs tools)
+   - Displays agent status ("Analyzing query...", "Executing tools...", etc.)
+   - Lists tool calls with status indicators (⏳ running, ✓ completed)
+
+3. **Architecture Information Panel:**
+   - Collapsible panel showing agent components
+   - Brain (LLM), Capabilities (tools), Instructions (system prompt)
+   - Workflow graph visualization
+
+4. **Execution Log:**
+   - Step-by-step log of graph execution
+   - Node transitions and tool calls
+   - Educational for understanding the flow
+
+**UI Elements:**
+```
+Left Column:
+- Query input box
+- Submit button
+- Example queries
+- Architecture info (collapsible)
+
+Right Column:
+- Live execution status
+- Execution log
+- Final agent response
+```
+
+**Running:**
+```bash
+# Default port 7861
+uv run python -m workforce_management_v2.gradio_app
+
+# Access at: http://localhost:7861
+```
+
+**Perfect for:**
+- Teaching developers how agents work
+- Live demos and presentations
+- Understanding the execution flow
+- Debugging and development
