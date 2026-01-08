@@ -35,15 +35,83 @@ Open http://localhost:7861 in your browser
 ```bash
 langgraph dev --allow-blocking
 ```
-Select `workforce_agent_v2` from the dropdown
+Select `workforce_agent_v2` from the dropdown.
 
 ## Example Queries
 
-Try these questions:
+### For Gradio Web Interface
+
+Simply type these questions in plain text:
 - "List all employees"
 - "Get employee details for employee ID 1005"
 - "Show payslip for employee 1012"
 - "Get accounting details for employee 1023"
+
+### For LangGraph Studio
+
+Use JSON format with the `messages` field:
+
+**Example 1: List all employees**
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "List all employees"
+    }
+  ]
+}
+```
+
+**Example 2: Get employee details**
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Get employee details for employee ID 1005"
+    }
+  ]
+}
+```
+
+**Example 3: Show payslip**
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Show payslip for employee 1012"
+    }
+  ]
+}
+```
+
+**Example 4: Get accounting details**
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Get accounting details for employee 1023"
+    }
+  ]
+}
+```
+
+**Example 5: Complex query (multiple tools)**
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "I need both employee details and payslip information for employee 1023"
+    }
+  ]
+}
+```
+
+**Note:** The JSON format uses the `MessagesState` schema where all conversation messages are stored in the `messages` array. See `docs/STATE_SCHEMA.md` for more details.
 
 ## How It Works
 
